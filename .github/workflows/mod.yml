@@ -12,7 +12,12 @@ jobs:
       - run: |
           sed -i 's|Include="Reactor" Version="2.5.1"|Include="Reactor" Version="2.5.1-ci.*"|' AmigoSecreto/AmigoSecreto.csproj
           sed -i 's|samboy.dev/v3/index.json|samboy.dev/v3/index.json;https://nuget.reactor.gg/v3/index.json|' AmigoSecreto/AmigoSecreto.csproj
-      - run: dotnet build AmigoSecreto -c Release
+      - shell: bash
+        run: |
+          dotnet build AmigoSecreto -c Release 2>&1 | tee log.txt || {
+            grep -E 'error [A-Z]+[0-9]+' log.txt | sed 's|/home/runner/work/[^ ]*/AmigoSecreto/||g' | sort -u | head -10 | sed 's/^/::error::/'
+            exit 1
+          }
       - run: |
           mkdir saida
           cp AmigoSecreto/bin/Release/net6.0/AmigoSecreto.dll saida/
