@@ -10,8 +10,7 @@ jobs:
           dotnet-version: 8.0.x
       - run: unzip -o '*.zip'
       - run: |
-          sed -i 's|Include="Reactor" Version="2.5.1"|Include="Reactor" Version="2.5.1-ci.*"|' AmigoSecreto/AmigoSecreto.csproj
-          sed -i 's|samboy.dev/v3/index.json|samboy.dev/v3/index.json;https://nuget.reactor.gg/v3/index.json|' AmigoSecreto/AmigoSecreto.csproj
+          sed -i 's|6.0.0-be.788|6.0.0-be.735|; s|Include="Reactor" Version="2.5.1"|Include="Reactor" Version="2.5.0-ci.371"|; s|samboy.dev/v3/index.json|samboy.dev/v3/index.json;https://nuget.reactor.gg/v3/index.json|' AmigoSecreto/AmigoSecreto.csproj
       - shell: bash
         run: |
           dotnet build AmigoSecreto -c Release 2>&1 | tee log.txt || {
@@ -21,7 +20,7 @@ jobs:
       - run: |
           mkdir saida
           cp AmigoSecreto/bin/Release/net6.0/AmigoSecreto.dll saida/
-          cp ~/.nuget/packages/reactor/*/lib/net6.0/Reactor.dll saida/
+          curl -fL -o saida/Reactor.dll https://github.com/NuclearPowered/Reactor/releases/download/2.5.1/Reactor.dll
       - uses: actions/upload-artifact@v4
         with:
           name: AmigoSecreto
