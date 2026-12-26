@@ -1,0 +1,32 @@
+name: launcher
+on: [workflow_dispatch, push]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          unzip -o mod_v3.zip
+          sed -i 's|6.0.0-be.788|6.0.0-be.735|; s|Include="Reactor" Version="2.5.1"|Include="Reactor" Version="2.5.0-ci.371"|; s|samboy.dev/v3/index.json|samboy.dev/v3/index.json;https://nuget.reactor.gg/v3/index.json|' AmigoSecreto/AmigoSecreto.csproj
+          dotnet build AmigoSecreto -c Release
+          git clone --depth 1 --branch 0.045 https://github.com/All-Of-Us-Mods/FusionCore fc
+          mkdir -p fc/fusionApp/src/main/assets/mods
+          cp AmigoSecreto/bin/Release/net6.0/AmigoSecreto.dll fc/fusionApp/src/main/assets/mods/
+          curl -fL -o fc/fusionApp/src/main/assets/mods/Reactor.dll https://github.com/NuclearPowered/Reactor/releases/download/2.5.1/Reactor.dll
+          F=fc/fusionApp/src/main/java/dev/allofus/fusioncore/BootstrapActivity.java
+          sed -i 's|File bepInExDir = new File(dataOnSdCard, "BepInEx");|&\n        copiarMods(appContext, bepInExDir);|' $F
+          sed -i 's|    private FusionConfig prepareConfig(|    private void copiarMods(Context c, File bepInEx) {\n        File pasta = new File(bepInEx, "plugins");\n        pasta.mkdirs();\n        for (String nome : new String[]{"AmigoSecreto.dll", "Reactor.dll"}) {\n            try (java.io.InputStream in = c.getAssets().open("mods/" + nome)) {\n                java.nio.file.Files.copy(in, new File(pasta, nome).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);\n            } catch (java.io.IOException e) {\n                Log.e(TAG, "Falha ao copiar " + nome, e);\n            }\n        }\n    }\n&|' $F
+          sed -i 's|applicationId = "dev.allofus.fusioncore"|&\n        applicationIdSuffix = ".amigo"|' fc/fusionApp/build.gradle.kts
+          sed -i 's|>Fusion Core<|>Amigo Launcher<|' fc/fusionApp/src/main/res/values/strings.xml
+          cd fc && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AmigoLauncher
+          path: fc/fusionApp/build/outputs/apk/debug/*.apk
