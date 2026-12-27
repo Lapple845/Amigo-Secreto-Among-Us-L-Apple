@@ -1,0 +1,21 @@
+name: publicar
+on: [workflow_dispatch, push]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          id=$(gh run list -w launcher.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download $id -n AmigoLauncher
+          apk=$(find . -name '*.apk' | head -1)
+          v=$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          r=$($ANDROID_HOME/build-tools/$v/apksigner verify "$apk" 2>&1 && echo OK) || true
+          echo "::notice::Assinatura: $(echo "$r" | tail -1)"
+          cp "$apk" AmigoLauncher.apk
+          gh release create v$GITHUB_RUN_NUMBER AmigoLauncher.apk --title AmigoLauncher --notes "APK direto"
